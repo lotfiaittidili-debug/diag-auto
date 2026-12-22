@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diag Auto</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icone.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#171c23" />
+</head>
+<body>
+  <header class="barre">
+    <div class="marque">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.2-3.6a.6.6 0 0 0-.6-.4H8.9a.6.6 0 0 0-.6.4L7.1 11zM7 13.5a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm10 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5z"/></svg>
+      <span>Diag Auto</span>
+    </div>
+    <div class="etat-connexion" id="etatConnexion"><span class="pastille"></span><span id="texteConnexion">Déconnecté</span></div>
+    <div class="infos-barre">
+      <span id="infoTension" title="Tension batterie">— V</span>
+      <span id="infoProtocole"></span>
+      <button class="secondaire petit" id="btnRapport" disabled>Rapport de diagnostic</button>
+    </div>
+  </header>
+
+  <nav class="onglets" id="onglets">
+    <button data-onglet="connexion" class="actif">Connexion</button>
+    <button data-onglet="defauts" disabled>Défauts</button>
+    <button data-onglet="calculateurs" disabled>Calculateurs</button>
+    <button data-onglet="direct" disabled>Données en direct</button>
+    <button data-onglet="fap" disabled>FAP / Régénération</button>
+    <button data-onglet="vehicule" disabled>Véhicule</button>
+    <button data-onglet="historique">Historique</button>
+    <button data-onglet="valise">Valise Autocom</button>
+    <button data-onglet="journal">Journal</button>
+  </nav>
+
+  <main>
+    <!-- CONNEXION -->
+    <section class="page actif" id="page-connexion">
+      <div class="grille-2">
+        <div class="carte">
+          <h2>1. Interface de diagnostic</h2>
+          <div class="choix" id="choixInterface">
+            <label class="option">
+              <input type="radio" name="interface" value="autocom" />
+              <div><strong>Valise Autocom CDP (USB)</strong><small id="etatAutocom">Branchée en USB et sur la prise OBD, contact mis</small></div>
+            </label>
+            <label class="option">
+              <input type="radio" name="interface" value="serie" />
+              <div><strong>Adaptateur ELM327 / OBDLink</strong><small>USB ou Bluetooth (port COM)</small></div>
+            </label>
+            <label class="option">
+              <input type="radio" name="interface" value="simulateur" checked />
+              <div><strong>Simulateur</strong><small>Fiat diesel fictive, pour essayer le logiciel sans voiture</small></div>
+            </label>
+          </div>
+          <div class="ligne" id="reglagesSerie" hidden>
+            <label>Vitesse
+              <select id="baud">
+                <option value="38400">38 400 (ELM327)</option>
+                <option value="115200">115 200 (OBDLink)</option>
+                <option value="9600">9 600</option>
+                <option value="500000">500 000</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="carte">
+          <h2>2. Véhicule</h2>
+          <label>Marque
+            <select id="marque">
+              <option value="fiat">Fiat / Alfa Romeo / Lancia</option>
+              <option value="generique">Autre marque (OBD générique)</option>
+            </select>
+          </label>
+          <label>Protocole
+            <select id="protocole">
+              <option value="0">Automatique (recommandé)</option>
+              <option value="6">CAN 11 bits 500k (la plupart des véhicules depuis 2008)</option>
+              <option value="7">CAN 29 bits 500k</option>
+              <option value="5">KWP2000 rapide (K-Line)</option>
+              <option value="3">ISO 9141-2 (K-Line)</option>
+            </select>
+          </label>
+          <p class="aide">Contact mis ou moteur tournant, prise OBD branchée (sous le volant sur Fiat).</p>
+          <button class="principal" id="btnConnecter">Se connecter</button>
+          <button class="secondaire" id="btnDeconnecter" hidden>Se déconnecter</button>
+          <p class="message" id="msgConnexion"></p>
+        </div>
+      </div>
+      <div class="carte" id="resumeVehicule" hidden>
+        <h2>Résumé</h2>
+        <div class="tuiles" id="tuilesResume"></div>
+      </div>
+    </section>
+
+    <!-- DEFAUTS -->
+    <section class="page" id="page-defauts">
+      <div class="carte">
+        <div class="entete-carte">
+          <h2>Codes défaut</h2>
+          <div class="actions">
+            <button class="secondaire" id="btnLireDefauts">Lire les défauts</button>
+            <button class="danger" id="btnEffacerDefauts">Effacer les défauts</button>
+          </div>
+        </div>
+        <div id="listeDefauts" class="liste-defauts"><p class="vide">Cliquez sur « Lire les défauts ».</p></div>
+      </div>
+      <div class="carte">
+        <div class="entete-carte">
+          <h2>Tests antipollution <small>(préparation contrôle technique)</small></h2>
+          <button class="secondaire" id="btnMoniteurs">Lire</button>
+        </div>
+        <div id="moniteurs"><p class="vide">—</p></div>
+      </div>
+      <div class="carte">
+        <h2>Arrêt sur image <small>(conditions au moment du premier défaut)</small></h2>
+        <div id="arretImage"><p class="vide">—</p></div>
+      </div>
+    </section>
+
+    <!-- CALCULATEURS -->
+    <section class="page" id="page-calculateurs">
+      <div class="carte">
+        <div class="entete-carte">
+          <h2>Calculateurs du véhicule</h2>
+          <div class="actions">
+            <label class="case"><input type="checkbox" id="scanComplet" /> Balayage complet (≈ 2 min)</label>
+            <button class="principal" id="btnScan">Rechercher les calculateurs</button>
+          </div>
+        </div>
+        <p class="aide">Interroge chaque calculateur (moteur, boîte, ABS, airbag, boîtier de servitude, tableau de bord…) pour lire son identification et ses défauts. Lecture seule.</p>
+        <div class="progression" hidden id="scanProgression"><div></div></div>
+        <div id="listeCalculateurs" class="calculateurs"></div>
+      </div>
+    </section>
+
+    <!-- DONNEES EN DIRECT -->
+    <section class="page" id="page-direct">
+      <div class="carte">
+        <div class="entete-carte">
+          <h2>Données en direct</h2>
+          <div class="actions">
+            <span class="frequence" id="frequence"></span>
+            <button class="principal" id="btnDirect">Démarrer</button>
+          </div>
+        </div>
+        <div class="jauges" id="jauges"></div>
+      </div>
+    </section>
+
+    <!-- FAP -->
+    <section class="page" id="page-fap">
+      <div class="grille-2">
+        <div class="carte">
+          <div class="entete-carte">
+            <h2>État du filtre à particules</h2>
+            <button class="secondaire" id="btnLireFAP">Actualiser</button>
+          </div>
+          <div class="fap-visuel">
+            <div class="fap-niveau"><div class="fap-remplissage" id="fapRemplissage"></div></div>
+            <div>
+              <div class="fap-chiffre" id="fapChiffre">—</div>
+              <div class="fap-legende" id="fapLegende">Pression différentielle</div>
+            </div>
+          </div>
+          <div id="mesuresFAP" class="mesures"></div>
+          <div id="diagFAP" class="diag-fap"></div>
+        </div>
+        <div class="carte">
+          <h2>Régénération forcée</h2>
+          <p class="aide">La régénération brûle la suie en portant l'échappement à plus de 600 °C pendant 15 à 25 minutes, moteur au ralenti accéléré. Toutes les conditions ci-dessous doivent être réunies.</p>
+          <ul class="conditions" id="conditionsAuto"></ul>
+          <ul class="conditions manuelles" id="conditionsManuelles">
+            <li><label><input type="checkbox" data-c="dehors" /> Véhicule à l'extérieur, endroit aéré</label></li>
+            <li><label><input type="checkbox" data-c="sol" /> Rien d'inflammable sous ou derrière l'échappement (herbe sèche, papiers, carburant)</label></li>
+            <li><label><input type="checkbox" data-c="frein" /> Frein à main serré, boîte au point mort (P en automatique), clim coupée</label></li>
+            <li><label><input type="checkbox" data-c="pedales" /> Pieds retirés : pédale de frein ET pédale d'embrayage relâchées (sinon le calculateur refuse)</label></li>
+            <li><label><input type="checkbox" data-c="surveillance" /> Je reste à côté du véhicule pendant toute l'opération</label></li>
+            <li><label><input type="checkbox" data-c="defauts" /> Les défauts de capteurs (pression différentielle, températures) ont été traités</label></li>
+          </ul>
+          <button class="danger large" id="btnRegen" disabled>Lancer la régénération</button>
+          <p class="message" id="msgRegen"></p>
+          <div id="suiviRegen" hidden>
+            <div class="suivi-temps" id="suiviTemps"></div>
+            <button class="secondaire" id="btnArretRegen">Arrêter la régénération</button>
+          </div>
+        </div>
+      </div>
+      <div class="carte">
+        <h2>Explorateur constructeur <small>(lecture seule)</small></h2>
+        <p class="aide">Parcourt les identifiants de données du calculateur moteur pour repérer les mesures FAP propres à Fiat. Rien n'est modifié dans la voiture.</p>
+        <div class="ligne">
+          <label>De <input id="didDebut" value="1900" size="6" /></label>
+          <label>à <input id="didFin" value="19FF" size="6" /></label>
+          <button class="secondaire" id="btnExplorer">Explorer</button>
+          <button class="secondaire" id="btnReleves">Lire les mesures du logiciel d'origine</button>
+        </div>
+        <pre class="console" id="resultatExplorer"></pre>
+      </div>
+    </section>
+
+    <!-- VEHICULE -->
+    <section class="page" id="page-vehicule">
+      <div class="carte">
+        <h2>Identification</h2>
+        <button class="secondaire" id="btnIdent">Lire l'identification</button>
+        <table class="tableau" id="tableIdent"></table>
+      </div>
+      <div class="carte">
+        <h2>Décodage du numéro de châssis (VIN)</h2>
+        <div class="ligne"><label>VIN <input id="vinSaisie" size="20" maxlength="17" placeholder="17 caractères" /></label><button class="secondaire" id="btnVIN">Décoder</button></div>
+        <table class="tableau" id="tableVIN"></table>
+      </div>
+      <div class="carte">
+        <h2>Paramètres pris en charge par le calculateur</h2>
+        <div id="pidsSupportes" class="etiquettes"></div>
+      </div>
+    </section>
+
+    <!-- HISTORIQUE -->
+    <section class="page" id="page-historique">
+      <div class="carte">
+        <div class="entete-carte">
+          <h2>Historique des diagnostics</h2>
+          <button class="secondaire" id="btnViderHistorique">Tout effacer</button>
+        </div>
+        <p class="aide">Chaque lecture de défauts est enregistrée sur ce PC, par véhicule (VIN). Pratique pour suivre l'évolution du FAP ou vérifier qu'un défaut ne revient pas.</p>
+        <div id="listeHistorique"></div>
+      </div>
+    </section>
+
+    <!-- VALISE AUTOCOM -->
+    <section class="page" id="page-valise">
+      <div class="grille-2">
+        <div class="carte">
+          <div class="entete-carte">
+            <h2>Valise Autocom CDP</h2>
+            <button class="secondaire" id="btnEtatValise">Actualiser</button>
+          </div>
+          <div id="etatValise" class="mesures"><span class="vide">—</span></div>
+          <p class="aide" id="conseilValise"></p>
+        </div>
+        <div class="carte">
+          <h2>Analyse automatique</h2>
+          <p class="aide">Teste les vitesses de communication et des requêtes d'identification pour comprendre le langage de la valise. Aucune commande n'est envoyée au véhicule. La valise doit être branchée sur la voiture, contact mis.</p>
+          <button class="principal" id="btnBalayage">Lancer l'analyse</button>
+        </div>
+      </div>
+      <div class="carte">
+        <h2>Console d'octets <small>(pour l'analyse)</small></h2>
+        <div class="ligne">
+          <label>Vitesse <select id="valiseBaud"></select></label>
+          <label>Octets (hexa) <input id="valiseHex" size="40" placeholder="ex. 0d ou 41 54 49 0d" /></label>
+          <button class="secondaire" id="btnValiseEnvoyer">Envoyer</button>
+          <button class="secondaire" id="btnValiseEcouter">Écouter 2 s</button>
+        </div>
+        <pre class="console" id="consoleValise"></pre>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="page" id="page-journal">
+      <div class="carte">
+        <div class="entete-carte">
+          <h2>Journal des échanges</h2>
+          <div class="actions">
+            <button class="secondaire" id="btnCopierJournal">Copier</button>
+            <button class="secondaire" id="btnViderJournal">Vider</button>
+          </div>
+        </div>
+        <pre class="console" id="journal"></pre>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlgConfirmation">
+    <form method="dialog">
+      <h2 id="dlgTitre">Confirmation</h2>
+      <div id="dlgTexte"></div>
+      <label id="dlgSaisieBloc">Pour confirmer, tapez <strong id="dlgMot"></strong>
+        <input id="dlgSaisie" autocomplete="off" />
+      </label>
+      <div class="actions">
+        <button value="annuler" class="secondaire">Annuler</button>
+        <button value="ok" class="danger" id="dlgOk">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
