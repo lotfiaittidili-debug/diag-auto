@@ -87,6 +87,7 @@ function etatConnexion(mode, texte) {
 function reinitialiserMesures(simulation = false) {
   etat.derniereValeurs.clear();
   etat.tension = null;
+  etat.derniersDefauts = null;
   etat.simulation = simulation;
   $("bandeauSimulation").hidden = !simulation;
 }
@@ -373,6 +374,7 @@ function conditionsAuto() {
     ["Véhicule à l'arrêt", v(0x0d), (x) => x <= C.vitesseMax, (x) => `${x} km/h`],
     [`Moteur chaud (≥ ${C.tempEauMin} °C)`, v(0x05), (x) => x >= C.tempEauMin, (x) => `${Math.round(x)} °C`],
     [`Carburant ≥ ${C.carburantMin} %`, v(0x2f), (x) => x >= C.carburantMin, (x) => `${Math.round(x)} %`],
+    ["Aucun défaut de pression d'huile (P0520 à P0524)", (etat.derniersDefauts || []).map((d) => d.code || d).filter((c) => /^P052[0-4]/.test(c)).join(", ") || (etat.derniersDefauts ? "aucun" : null), (x) => x === "aucun", (x) => x === "aucun" ? "aucun" : `présent : ${x}`],
     [`Tension ≥ ${C.tensionMin} V`, etat.tension, (x) => x >= C.tensionMin, (x) => `${x.toFixed(1)} V`, true],
   ];
   // facultatif : la valise Autocom ne mesure pas la tension, on ne bloque pas dessus
@@ -390,7 +392,7 @@ function actualiserConditions() {
   if (!r.verifie) {
     message("msgRegen", "Commande de régénération Fiat pas encore validée pour votre calculateur : bouton désactivé par sécurité. Elle sera activée une fois la commande confirmée sur votre voiture.", "");
   } else if (!pret) {
-    message("msgRegen", "Toutes les conditions doivent être vertes et cochées. Lancez « Données en direct » pour les mesurer.");
+    message("msgRegen", "Toutes les conditions doivent être vertes et cochées. Lisez les « Défauts » puis lancez « Données en direct » pour les mesurer.");
   } else message("msgRegen", "Conditions réunies.", "ok");
 }
 document.querySelectorAll("#conditionsManuelles input").forEach((i) => (i.onchange = actualiserConditions));

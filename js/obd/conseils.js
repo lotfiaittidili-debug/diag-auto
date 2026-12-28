@@ -61,9 +61,25 @@ const C = {
     causes: ["Injecteur défectueux", "Compression faible", "Bougie de préchauffage (démarrage à froid)"],
     actions: ["Lire les corrections de débit injecteurs (diagnostic constructeur)", "Test de compression"],
   },
+  HUILE: {
+    causes: [
+      "Niveau d'huile trop bas ou huile trop diluée (gazole dans l'huile après des régénérations ratées)",
+      "Capteur de pression d'huile défectueux ou connecteur oxydé (cause la plus fréquente)",
+      "Huile de mauvaise viscosité ou filtre à huile colmaté",
+      "Vraie baisse de pression : pompe à huile, crépine bouchée, usure moteur",
+    ],
+    actions: [
+      "AVANT TOUT : vérifier le niveau d'huile à la jauge, moteur à plat et arrêté depuis 5 minutes",
+      "Si le voyant rouge d'huile s'allume ou si le moteur fait du bruit : couper le moteur, ne pas rouler",
+      "Pas de régénération FAP tant que ce défaut n'est pas compris (le moteur monte en régime et chauffe)",
+      "Contrôler le connecteur du capteur, puis faire mesurer la pression réelle au manomètre",
+    ],
+  },
 };
 
 const TABLE = [
+  [/^P052[0-4]$/, C.HUILE],
+  [/^P1206$/, C.FAP_SUIE],
   [/^P(2463|2458|2459|244B)$/, C.FAP_SUIE],
   [/^P(2452|2453|2454|2455|244A|0470|0471)$/, C.FAP_CAPTEUR],
   [/^P2002$/, C.FAP_EFFICACITE],
