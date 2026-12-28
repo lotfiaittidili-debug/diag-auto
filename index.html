@@ -22,6 +22,7 @@
       <button class="secondaire petit" id="btnRapport" disabled>Rapport de diagnostic</button>
     </div>
   </header>
+  <div class="bandeau-simulation" id="bandeauSimulation" hidden>MODE SIMULATION : aucune voiture n'est interrogée, toutes les valeurs sont fictives</div>
 
   <nav class="onglets" id="onglets">
     <button data-onglet="connexion" class="actif">Connexion</button>
@@ -43,7 +44,7 @@
           <h2>1. Interface de diagnostic</h2>
           <div class="choix" id="choixInterface">
             <label class="option">
-              <input type="radio" name="interface" value="autocom" />
+              <input type="radio" name="interface" value="autocom" checked />
               <div><strong>Valise Autocom CDP (USB)</strong><small id="etatAutocom">Branchée en USB et sur la prise OBD, contact mis</small></div>
             </label>
             <label class="option">
@@ -51,7 +52,7 @@
               <div><strong>Adaptateur ELM327 / OBDLink</strong><small>USB ou Bluetooth (port COM)</small></div>
             </label>
             <label class="option">
-              <input type="radio" name="interface" value="simulateur" checked />
+              <input type="radio" name="interface" value="simulateur" />
               <div><strong>Simulateur</strong><small>Fiat diesel fictive, pour essayer le logiciel sans voiture</small></div>
             </label>
           </div>

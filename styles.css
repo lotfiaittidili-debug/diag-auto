@@ -180,3 +180,6 @@ dialog ul { line-height: 1.6; }
   .tableau td:first-child { width: auto; }
   .histo { grid-template-columns: 1fr; }
 }
+
+/* Bandeau impossible à manquer quand le simulateur est connecté */
+.bandeau-simulation { position: sticky; top: 0; z-index: 50; background: #b45309; color: #fff; font-weight: 700; text-align: center; padding: 8px 12px; letter-spacing: .02em; }

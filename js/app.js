@@ -82,8 +82,18 @@ function etatConnexion(mode, texte) {
   $("texteConnexion").textContent = texte;
 }
 
+// Efface les mesures de la connexion précédente : aucune condition de régénération ne doit rester verte
+// avec des valeurs d'une autre interface (par exemple du simulateur).
+function reinitialiserMesures(simulation = false) {
+  etat.derniereValeurs.clear();
+  etat.tension = null;
+  etat.simulation = simulation;
+  $("bandeauSimulation").hidden = !simulation;
+}
+
 $("btnConnecter").onclick = async () => {
   const choix = document.querySelector('input[name="interface"]:checked').value;
+  reinitialiserMesures(choix === "simulateur");
   $("btnConnecter").disabled = true;
   etatConnexion("encours", "Connexion…");
   message("msgConnexion", "Connexion à l'interface…");
@@ -116,6 +126,7 @@ $("btnConnecter").onclick = async () => {
   } catch (e) {
     console.error(e);
     etatConnexion("", "Déconnecté");
+    reinitialiserMesures(false);
     message("msgConnexion", e.name === "NotFoundError" ? "Aucun port choisi." : e.message, "erreur");
     try { await etat.liaison?.fermer(); } catch { /* rien */ }
     $("btnConnecter").disabled = false;
@@ -126,6 +137,7 @@ $("btnDeconnecter").onclick = async () => {
   etat.direct = false;
   try { await etat.liaison?.fermer(); } catch { /* rien */ }
   etat.liaison = etat.elm = etat.obd = etat.clientMoteur = null;
+  reinitialiserMesures(false);
   activerOnglets(false);
   etatConnexion("", "Déconnecté");
   $("btnDeconnecter").hidden = true;
@@ -387,7 +399,7 @@ setInterval(() => { if ($("page-fap").classList.contains("actif")) actualiserCon
 $("btnRegen").onclick = async () => {
   const r = FIAT.routines.regenerationForcee;
   const ok = await confirmer({
-    titre: "Lancer la régénération forcée ?",
+    titre: etat.simulation ? "SIMULATION : lancer une régénération fictive ?" : "Lancer la régénération forcée ?",
     texte: `<p>Le moteur va monter en régime et l'échappement dépassera 600 °C pendant environ ${r.dureeMinutes} minutes.</p>
       <ul><li>Ne touchez pas l'échappement et restez à proximité.</li><li>N'éteignez pas le moteur pendant l'opération.</li><li>Le bouton « Arrêter » interrompt la régénération à tout moment.</li></ul>`,
     mot: "REGENERER",
@@ -414,12 +426,12 @@ async function lancerRegeneration() {
       throw e;
     }
     accepte = true;
-    message("msgRegen", "Régénération lancée par le calculateur.", "ok");
+    message("msgRegen", etat.simulation ? "SIMULATION : régénération fictive, rien n'est envoyé à la voiture." : "Régénération lancée par le calculateur.", "ok");
     while (etat.regenEnCours) {
       await client.testeurPresent();
       if (r.didEtat) {
         const st = await client.lireDID(r.didEtat).catch(() => null);
-        if (st && st[0] !== 1 && Date.now() - debut > 10000) { termine = true; message("msgRegen", "Régénération terminée selon le calculateur.", "ok"); break; }
+        if (st && st[0] !== 1 && Date.now() - debut > 10000) { termine = true; message("msgRegen", etat.simulation ? "SIMULATION terminée." : "Régénération terminée selon le calculateur.", "ok"); break; }
       }
       const tEau = (await etat.obd.lirePid(0x05).catch(() => null))?.valeur;
       const tFap = (await etat.obd.lirePid(0x7c).catch(() => null))?.valeur;
@@ -442,7 +454,7 @@ async function lancerRegeneration() {
     etat.regenEnCours = false;
     $("suiviRegen").hidden = true;
     etat.finRegen = Date.now(); // garde le message final affiché 2 minutes
-    if (termine) message("msgRegen", "Régénération terminée selon le calculateur. Laissez tourner le moteur 2 minutes avant de le couper.", "ok");
+    if (termine) message("msgRegen", etat.simulation ? "SIMULATION terminée : aucune régénération réelle n'a eu lieu. Connectez-vous avec la valise Autocom pour la vraie." : "Régénération terminée selon le calculateur. Laissez tourner le moteur 2 minutes avant de le couper.", "ok");
     await etat.elm.definirAdressage(null);
   }
 }
